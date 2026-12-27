@@ -70,18 +70,17 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
   const shocks: Shock[] = []
   const packets: Packet[] = []
 
-  const makeParticles = () => {
-    const n = Math.max(420, Math.min(1500, Math.round((W * H) / 950)))
-    P = Array.from({ length: n }, (_, i) => ({
-      x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0,
-      s: Math.random() < 0.15 ? 2.4 : 1.4 + Math.random() * 0.6,
-      b: i % BLUES.length, seed: Math.random(), tx: null, ty: 0, hub: 0,
-    }))
-    for (let i = n - 1; i > 0; i--) {
-      const j = (Math.random() * (i + 1)) | 0
-      ;[P[i], P[j]] = [P[j], P[i]]
-    }
-    qa('[data-field-stat="nodes"]').forEach((el) => (el.textContent = n.toLocaleString()))
+  // Free drifting nodes plus one node for every point of the word.
+  const ensureParticles = () => {
+    const n = Math.max(260, Math.min(700, Math.round((W * H) / 2200))) + wordCount
+    while (P.length < n)
+      P.push({
+        x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0,
+        s: Math.random() < 0.15 ? 2.4 : 1.4 + Math.random() * 0.6,
+        b: P.length % BLUES.length, seed: Math.random(), tx: null, ty: 0, hub: 0,
+      })
+    if (P.length > n + 200) P.length = n
+    qa('[data-field-stat="nodes"]').forEach((el) => (el.textContent = P.length.toLocaleString()))
   }
 
   // Sample a word into point groups, one group per glyph cluster, centred on line yc,
@@ -96,7 +95,7 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
     o.textBaseline = 'middle'
     o.fillStyle = '#fff'
     const x0 = (zone.w - o.measureText(word).width) / 2
-    const gap = Math.max(3.2, fs / 34)
+    const gap = Math.max(3.4, fs / 27)
     return groups.map((g) => {
       o.clearRect(0, 0, oc.width, oc.height)
       for (const ci of g) o.fillText(word[ci], x0 + o.measureText(word.slice(0, ci)).width, yc)
@@ -136,7 +135,7 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
     const weights = A.map((g, i) => Math.max(g.length, B[i].length))
     const sum = weights.reduce((a, b) => a + b, 0)
     if (!sum) return
-    wordCount = Math.min(sum, Math.round(P.length * 0.8))
+    wordCount = Math.min(sum, 1800)
     let k = 0
     weights.forEach((w, gi) => {
       const n = gi === weights.length - 1 ? wordCount - k : Math.round((wordCount * w) / sum)
@@ -157,8 +156,8 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
     canvas.width = W * dpr
     canvas.height = H * dpr
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    if (!P.length || Math.abs(P.length - Math.round((W * H) / 950)) > 200) makeParticles()
     buildWords()
+    ensureParticles()
     if (reduce.matches) render(performance.now())
   }
 
@@ -300,8 +299,9 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
         }
     }
     ctx.lineWidth = 0.7
+    const dim = mode === 'hero' ? 0.55 : 1
     ;[0.32, 0.18, 0.08].forEach((a, i) => {
-      ctx.strokeStyle = `rgba(124,175,255,${a})`
+      ctx.strokeStyle = `rgba(124,175,255,${a * dim})`
       ctx.stroke(buckets[i])
     })
 
@@ -373,8 +373,14 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
     }
 
     // Nodes, batched by colour.
-    const byColor = new Map<string, Path2D>()
-    for (const p of P) {
+    const byColor = new Map<string, Path2D>(), glow = new Path2D(), core = new Path2D()
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i]
+      if (mode === 'hero' && i < wordCount && p.tx != null) {
+        glow.rect(p.x - 3.5, p.y - 3.5, 7, 7)
+        core.rect(p.x - 1.3, p.y - 1.3, 2.6, 2.6)
+        continue
+      }
       const c = p.hub && hubAlpha > 0.3 ? HUBS[p.hub].color : BLUES[p.b]
       let path = byColor.get(c)
       if (!path) byColor.set(c, (path = new Path2D()))
@@ -384,6 +390,10 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
       ctx.fillStyle = c
       ctx.fill(path)
     }
+    ctx.fillStyle = 'rgba(76,155,255,.16)'
+    ctx.fill(glow)
+    ctx.fillStyle = '#e4efff'
+    ctx.fill(core)
 
     ctx.lineWidth = 1.5
     for (const s of shocks) {
