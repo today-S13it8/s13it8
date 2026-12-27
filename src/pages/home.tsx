@@ -42,8 +42,8 @@ function Hero() {
   const time = useStLouisTime()
   return (
     <section data-field-mode="hero" className="relative -mt-[88px] flex min-h-svh flex-col pt-[88px]">
-      <h1 className="sr-only">s13it8, which spells Smith</h1>
-      <div data-field-word aria-hidden="true" className="container-site relative min-h-[38svh] flex-1 cursor-pointer md:min-h-[46svh]">
+      <h1 className="sr-only">Matthew s13it8, which spells Matthew Smith</h1>
+      <div data-field-word aria-hidden="true" className="container-site relative min-h-[44svh] flex-1 cursor-pointer md:min-h-[54svh]">
         <span className="absolute right-5 bottom-2 font-mono text-xs text-faint sm:right-8">click the word</span>
       </div>
 

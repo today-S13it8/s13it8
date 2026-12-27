@@ -6,7 +6,7 @@ import type { BrandHub } from '@/data/site'
  * One full-screen field of nodes behind the home page. Each section marked
  * `data-field-mode` tells the nodes what to do while it fills the screen:
  *
- * - hero:     nodes spell s13it8 inside `[data-field-word]`, then decode to SMITH
+ * - hero:     nodes spell Matthew s13it8 inside `[data-field-word]`, then decode it to Matthew SMITH
  * - network:  brand hubs orbit `[data-field-orbit]`, with signals between them
  * - process:  nodes flow through each `[data-field-step]` in order
  * - services: free drift
@@ -59,7 +59,7 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
 
   let W = 0, H = 0
   let P: Particle[] = []
-  let words: [number, number][][] = []
+  let words: [[number, number], [number, number], boolean][] = []
   let wordCount = 0
   let mode: Mode = 'hero'
   let hl = -1, hubAlpha = 0, linkCount = 0
@@ -71,7 +71,7 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
   const packets: Packet[] = []
 
   const makeParticles = () => {
-    const n = Math.max(340, Math.min(1100, Math.round((W * H) / 1300)))
+    const n = Math.max(420, Math.min(1500, Math.round((W * H) / 950)))
     P = Array.from({ length: n }, (_, i) => ({
       x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0,
       s: Math.random() < 0.15 ? 2.4 : 1.4 + Math.random() * 0.6,
@@ -84,9 +84,9 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
     qa('[data-field-stat="nodes"]').forEach((el) => (el.textContent = n.toLocaleString()))
   }
 
-  // Sample a word into point groups, one group per glyph cluster, relative to the hero's top.
-  const sample = (word: string, groups: number[][], zone: { x: number; y: number; w: number; h: number }) => {
-    const fs = Math.min(zone.w * (word.length > 5 ? 0.2 : 0.23), zone.h * 0.82, 300)
+  // Sample a word into point groups, one group per glyph cluster, centred on line yc,
+  // relative to the hero's top.
+  const sample = (word: string, groups: number[][], zone: { x: number; y: number; w: number; h: number }, fs: number, yc: number) => {
     const oc = document.createElement('canvas')
     oc.width = Math.max(1, Math.ceil(zone.w))
     oc.height = Math.max(1, Math.ceil(zone.h))
@@ -96,10 +96,10 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
     o.textBaseline = 'middle'
     o.fillStyle = '#fff'
     const x0 = (zone.w - o.measureText(word).width) / 2
-    const gap = Math.max(3.5, fs / 40)
+    const gap = Math.max(3.2, fs / 34)
     return groups.map((g) => {
       o.clearRect(0, 0, oc.width, oc.height)
-      for (const ci of g) o.fillText(word[ci], x0 + o.measureText(word.slice(0, ci)).width, zone.h / 2)
+      for (const ci of g) o.fillText(word[ci], x0 + o.measureText(word.slice(0, ci)).width, yc)
       const d = o.getImageData(0, 0, oc.width, oc.height).data
       const pts: [number, number][] = []
       for (let y = 0; y < oc.height; y += gap)
@@ -114,6 +114,7 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
     })
   }
 
+  // "Matthew" on the first line holds still; the second line decodes s13it8 into SMITH.
   const buildWords = () => {
     const hero = q<HTMLElement>('[data-field-mode="hero"]')
     const zoneEl = q<HTMLElement>('[data-field-word]')
@@ -123,12 +124,19 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
     const h = hero.getBoundingClientRect(), z = zoneEl.getBoundingClientRect()
     const pad = Math.min(40, z.width * 0.04)
     const zone = { x: z.left + pad, y: z.top - h.top, w: z.width - pad * 2, h: z.height }
-    const A = sample('s13it8', [[0], [1, 2], [3], [4], [5]], zone)
-    const B = sample('SMITH', [[0], [1], [2], [3], [4]], zone)
+    const m = document.createElement('canvas').getContext('2d')
+    if (!m) return
+    m.font = '700 100px "Space Grotesk", sans-serif'
+    const widest = Math.max(...['Matthew', 's13it8', 'SMITH'].map((w) => m.measureText(w).width))
+    const fs = Math.min(300, (zone.w * 0.94 * 100) / widest, zone.h * 0.44)
+    const y1 = zone.h / 2 - fs * 0.52, y2 = zone.h / 2 + fs * 0.52
+    const first = sample('Matthew', [[0, 1, 2, 3, 4, 5, 6]], zone, fs, y1)[0]
+    const A = [first, ...sample('s13it8', [[0], [1, 2], [3], [4], [5]], zone, fs, y2)]
+    const B = [first, ...sample('SMITH', [[0], [1], [2], [3], [4]], zone, fs, y2)]
     const weights = A.map((g, i) => Math.max(g.length, B[i].length))
     const sum = weights.reduce((a, b) => a + b, 0)
     if (!sum) return
-    wordCount = Math.min(sum, Math.round(P.length * 0.72))
+    wordCount = Math.min(sum, Math.round(P.length * 0.8))
     let k = 0
     weights.forEach((w, gi) => {
       const n = gi === weights.length - 1 ? wordCount - k : Math.round((wordCount * w) / sum)
@@ -136,7 +144,7 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
       for (let j = 0; j < n && k < wordCount; j++, k++) {
         const pa = a[Math.floor((j * a.length) / n)] ?? a[0] ?? b[0]
         const pb = b[Math.floor((j * b.length) / n)] ?? b[0] ?? pa
-        words[k] = [pa, pb]
+        words[k] = [pa, pb, gi === 0]
       }
     })
     wordCount = k
@@ -149,7 +157,7 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
     canvas.width = W * dpr
     canvas.height = H * dpr
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    if (!P.length || Math.abs(P.length - Math.round((W * H) / 1300)) > 200) makeParticles()
+    if (!P.length || Math.abs(P.length - Math.round((W * H) / 950)) > 200) makeParticles()
     buildWords()
     if (reduce.matches) render(performance.now())
   }
@@ -187,8 +195,8 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
       const p = P[i]
       p.tx = null
       p.hub = 0
-      if (mode === 'hero' && i < wordCount && (phase === 0 || phase === 2)) {
-        const pt = words[i][phase === 0 ? 0 : 1]
+      if (mode === 'hero' && i < wordCount && (phase === 0 || phase === 2 || words[i][2])) {
+        const pt = words[i][phase < 2 ? 0 : 1]
         p.tx = pt[0]
         p.ty = pt[1] + heroTop
       } else if (hubs && spokes > 0 && i % 5 < 2) {
@@ -393,6 +401,7 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
     qa('[data-field-row]').forEach((r) => r.toggleAttribute('data-on', r.dataset.fieldRow === row))
     if (phase === 1 || phase === 3)
       for (let i = 0; i < wordCount; i++) {
+        if (words[i][2]) continue
         const a = Math.random() * 6.283, f = 2 + Math.random() * 4
         P[i].vx += Math.cos(a) * f
         P[i].vy += Math.sin(a) * f
