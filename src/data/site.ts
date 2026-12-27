@@ -145,3 +145,16 @@ export const projects: Project[] = [
 ]
 
 export const featured = ['TodaySmith', 'Family Roots Films', 'Bloodline Films']
+
+/** Brands drawn as hubs in the home page node field. The first entry is the core. */
+export type BrandHub = { name: string; color: string; url?: string; blurb?: string }
+
+export const brandHubs: BrandHub[] = [
+  { name: 's13it8', color: '#eef3ff' },
+  { name: 'TodaySmith', color: '#4c9bff', url: 'https://todaysmith.com', blurb: 'AI tools and guides for small business owners, with a newsletter and YouTube channel.' },
+  { name: 'Family Roots Films', color: '#e8b86b', url: 'https://familyrootsfilms.com', blurb: 'Legacy documentary studio in St. Louis, with a four-tier booking flow.' },
+  { name: 'Bloodline Films', color: '#ef5b60', url: 'https://bloodlinefilms.com', blurb: 'Genealogy and DNA brand on a custom photo and video theme.' },
+  { name: 'Spatialinks', color: '#2dd4bf', url: 'https://spatialinks.com', blurb: 'Digital location management agency.' },
+  { name: 'Jollyhops', color: '#9ad66b', url: 'https://jollyhops.com', blurb: 'Adult beverage supplies and tool store.' },
+  { name: 'Family Recipe Bot', color: '#ff8a65', url: 'https://familyrecipebot.com', blurb: 'Recipes, weekly menus and grocery lists, with Claude connected.' },
+]

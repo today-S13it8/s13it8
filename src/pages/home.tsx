@@ -1,166 +1,201 @@
-import { useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { motion, useScroll, useTransform } from 'motion/react'
-import { ArrowRight, CornerDownLeft } from 'lucide-react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { NetworkBackground } from '@/components/network-background'
-import { Reveal, Stagger, StaggerItem, WordsIn, EASE } from '@/components/motion'
-import { CtaBand, Eyebrow, ProjectImage } from '@/components/blocks'
-import { builtWith, featured, heroChips, projects, services, steps } from '@/data/site'
-import { asset } from '@/lib/asset'
+import { NodeField } from '@/components/node-field'
+import { Reveal, Stagger, StaggerItem } from '@/components/motion'
+import { Eyebrow } from '@/components/blocks'
+import { BOOKING_URL, CONTACT_EMAIL, brandHubs, services, steps } from '@/data/site'
 
 export default function Home() {
+  const root = useRef<HTMLDivElement>(null)
   return (
-    <>
+    <div ref={root} className="relative">
+      <NodeField root={root} hubs={brandHubs} />
       <Hero />
-      <BuiltWith />
-      <ServicesPreview />
-      <Manifesto />
-      <Path />
-      <SelectedWork />
-      <CtaBand title="Have a project in mind?" accent="Let's map it." cta="Start a project" />
-    </>
+      <Network />
+      <Process />
+      <Services />
+      <Cta />
+    </div>
   )
 }
+
+function useStLouisTime() {
+  const [time, setTime] = useState('')
+  useEffect(() => {
+    const fmt = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' })
+    const tick = () => setTime(fmt.format(new Date()))
+    tick()
+    const id = window.setInterval(tick, 15000)
+    return () => window.clearInterval(id)
+  }, [])
+  return time
+}
+
+const decode = [
+  ['s', '13', 'i', 't', '8'],
+  ['S', 'M', 'I', 'T', 'H'],
+]
 
 function Hero() {
-  const [q, setQ] = useState('')
-  const navigate = useNavigate()
-  const ref = useRef<HTMLElement>(null)
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
-  const imgY = useTransform(scrollYProgress, [0, 1], [0, 80])
-
-  const ask = (e?: FormEvent) => {
-    e?.preventDefault()
-    navigate(q.trim() ? `/contact?q=${encodeURIComponent(q.trim())}` : '/contact')
-  }
-
+  const time = useStLouisTime()
   return (
-    <section ref={ref} className="relative -mt-[88px] overflow-hidden border-b border-border pt-[88px]">
-      <NetworkBackground className="pointer-events-none absolute inset-0 size-full opacity-70 [mask-image:radial-gradient(ellipse_at_70%_40%,black_20%,transparent_75%)]" />
-      <div className="container-site relative flex flex-wrap items-center gap-14 pt-20 pb-16 sm:pt-24">
-        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-7">
-          <motion.p
-            className="eyebrow m-0 text-muted-foreground"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.6 }}
-          >
-            Studio for AI systems, infrastructure &amp; web
-          </motion.p>
-          <h1 className="display m-0 text-[clamp(46px,7vw,96px)] leading-[0.98]">
-            <WordsIn text="We build the systems your business runs on." delay={0.1} />
-          </h1>
-          <motion.p
-            className="m-0 max-w-[560px] text-[19px] text-muted-foreground"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease: EASE, delay: 0.55 }}
-          >
-            AI agents, private servers, websites and the small tools in between. One studio. Built by hand, owned by you.
-          </motion.p>
+    <section data-field-mode="hero" className="relative -mt-[88px] flex min-h-svh flex-col pt-[88px]">
+      <h1 className="sr-only">s13it8, which spells Smith</h1>
+      <div data-field-word aria-hidden="true" className="container-site relative min-h-[38svh] flex-1 cursor-pointer md:min-h-[46svh]">
+        <span className="absolute right-5 bottom-2 font-mono text-xs text-faint sm:right-8">click the word</span>
+      </div>
 
-          <motion.div
-            className="flex max-w-[620px] flex-col gap-3.5"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease: EASE, delay: 0.7 }}
-          >
-            <div className="flex flex-wrap gap-2.5">
-              {heroChips.map((label) => (
-                <motion.button
-                  key={label}
-                  type="button"
-                  onClick={() => setQ(label)}
-                  whileHover={{ y: -2 }}
-                  whileTap={{ scale: 0.97 }}
-                  className="min-h-11 cursor-pointer rounded-full border border-input bg-secondary/80 px-4 text-sm font-medium backdrop-blur transition-colors hover:border-primary/60"
+      <div className="container-site grid items-end gap-8 pb-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] md:gap-16">
+        <div
+          role="group"
+          aria-label="s13it8 decoded: s is S, 13 is M, i is I, t is T, 8 is H"
+          className="grid max-w-[380px] grid-cols-5 gap-y-1 text-center font-mono text-[clamp(18px,2.2vw,24px)] font-medium"
+        >
+          {decode.map((row, r) => (
+            <div key={r} data-field-row={r} data-on={r === 0 ? '' : undefined} className="group contents">
+              {row.map((ch, i) => (
+                <span
+                  key={i}
+                  aria-hidden="true"
+                  className={
+                    'py-1 text-faint transition-colors duration-500 motion-reduce:transition-none ' +
+                    (i === 1 || i === 4 ? 'group-data-on:text-[#9cc8ff]' : 'group-data-on:text-foreground')
+                  }
                 >
-                  {label}
-                </motion.button>
+                  {ch}
+                </span>
               ))}
             </div>
-            <form
-              onSubmit={ask}
-              className="flex gap-2 rounded-2xl border border-input bg-secondary/80 p-2 backdrop-blur transition-[border-color,box-shadow] focus-within:border-primary focus-within:shadow-[0_0_0_4px_rgba(76,155,255,0.15)]"
-            >
-              <label htmlFor="ask" className="sr-only">
-                Ask a question
-              </label>
-              <input
-                id="ask"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Ask a question about your project"
-                className="min-w-0 flex-1 bg-transparent px-3 text-base outline-none placeholder:text-[#7d8baa]"
-              />
-              <Button type="submit" className="rounded-xl">
-                Ask <CornerDownLeft />
-              </Button>
-            </form>
-          </motion.div>
+          ))}
+          <p className="col-span-5 m-0 mt-2 text-left font-sans text-[13px] leading-normal text-muted-foreground">
+            Swap the numbers for letters. M is the 13th letter, H is the 8th.
+          </p>
         </div>
 
-        <motion.div
-          className="min-w-0 flex-[1_1_420px]"
-          initial={{ opacity: 0, scale: 0.94 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 1, ease: EASE, delay: 0.25 }}
-          style={{ y: imgY }}
-        >
-          <motion.img
-            src={asset('img/s13it8-banner.webp')}
-            alt="s13it8 wordmark inside a glass sphere over a blue node network"
-            className="aspect-square w-full rounded-[28px] border border-border object-cover shadow-[0_30px_100px_-20px_rgba(76,155,255,0.35)]"
-            animate={{ y: [0, -10, 0] }}
-            transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
-          />
-        </motion.div>
-      </div>
-      <div className="container-site relative flex justify-between pb-8 font-mono text-[13px] text-muted-foreground">
-        <span>St. Louis, Missouri</span>
-        <motion.span animate={{ y: [0, 4, 0] }} transition={{ duration: 2, repeat: Infinity }}>
-          Scroll ↓
-        </motion.span>
-      </div>
-    </section>
-  )
-}
-
-function BuiltWith() {
-  const row = [...builtWith, ...builtWith]
-  return (
-    <section aria-label="Tools we build with" className="overflow-hidden border-b border-border">
-      <div className="container-site flex items-center gap-10 py-7">
-        <span className="eyebrow shrink-0 text-xs text-faint">Built with</span>
-        <div className="relative min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_8%,black_92%,transparent)]">
-          <motion.div
-            className="flex w-max gap-12 font-display text-xl text-muted-foreground"
-            animate={{ x: ['0%', '-50%'] }}
-            transition={{ duration: 30, repeat: Infinity, ease: 'linear' }}
-          >
-            {row.map((t, i) => (
-              <span key={i} aria-hidden={i >= builtWith.length}>
-                {t}
+        <div>
+          <p className="m-0 max-w-[640px] text-[clamp(18px,1.7vw,21px)] text-muted-foreground">
+            We build the systems your business runs on: AI agents, private servers, websites and the small tools in between.
+            Every one runs first on our own brands, like{' '}
+            {brandHubs.slice(1, 4).map((b, i) => (
+              <span key={b.name}>
+                <a
+                  href={b.url}
+                  data-field-hub={i + 1}
+                  data-field-burst=""
+                  className="border-b border-[#9cc8ff]/40 text-foreground transition-colors hover:border-current data-hl:border-current"
+                >
+                  {b.name}
+                </a>
+                {i === 0 ? ', ' : i === 1 ? ' and ' : '.'}
               </span>
             ))}
-          </motion.div>
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Button asChild size="lg">
+              <Link to="/contact">Start a project</Link>
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <a href="#brands">See the network</a>
+            </Button>
+          </div>
         </div>
+      </div>
+
+      <div className="container-site flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-border pt-3.5 pb-5 font-mono text-[13px] text-faint">
+        <span>
+          St. Louis, Missouri · <b className="font-medium text-muted-foreground">{time}</b>
+        </span>
+        <span>
+          nodes <b data-field-stat="nodes" className="font-medium text-muted-foreground">0</b> · links{' '}
+          <b data-field-stat="links" className="font-medium text-muted-foreground">0</b>
+        </span>
+        <span>scroll to rearrange</span>
       </div>
     </section>
   )
 }
 
-function ServicesPreview() {
+function Network() {
   return (
-    <section className="container-site py-28">
-      <div className="mb-14 flex flex-wrap items-end justify-between gap-6">
+    <section id="brands" data-field-mode="network" className="container-site scroll-mt-24 py-28 sm:py-36">
+      <div className="grid items-center gap-12 md:grid-cols-2 md:gap-16">
+        <div>
+          <Reveal>
+            <Eyebrow className="mb-4">One studio, six brands</Eyebrow>
+          </Reveal>
+          <Reveal as="h2" delay={0.05} className="display m-0 text-[clamp(34px,4.5vw,56px)] leading-[1.03]">
+            Everything we sell, we run ourselves first.
+          </Reveal>
+          <Reveal delay={0.1}>
+            <p className="m-0 mt-5 max-w-[560px] text-lg text-muted-foreground">
+              Each brand is a live test bench. Agents, servers and site builds prove themselves here before they reach a client.
+            </p>
+          </Reveal>
+          <Stagger as="ul" className="m-0 mt-8 grid list-none gap-2 p-0">
+            {brandHubs.slice(1).map((b, i) => (
+              <StaggerItem as="li" key={b.name}>
+                <a
+                  href={b.url}
+                  data-field-hub={i + 1}
+                  style={{ '--c': b.color } as CSSProperties}
+                  className="grid grid-cols-[14px_minmax(0,1fr)] items-baseline gap-x-3.5 gap-y-1 rounded-2xl border border-border bg-card/80 px-4 py-3 backdrop-blur transition-[border-color,transform] duration-300 hover:translate-x-1.5 hover:border-[var(--c)] data-hl:translate-x-1.5 data-hl:border-[var(--c)] motion-reduce:transition-none"
+                >
+                  <span aria-hidden="true" className="size-2.5 self-center rounded-full bg-[var(--c)] shadow-[0_0_10px_var(--c)]" />
+                  <span className="font-semibold">{b.name}</span>
+                  <span className="col-start-2 text-sm leading-snug text-muted-foreground">{b.blurb}</span>
+                </a>
+              </StaggerItem>
+            ))}
+          </Stagger>
+        </div>
+        <div
+          data-field-orbit
+          aria-hidden="true"
+          className="order-first aspect-square w-full max-w-[420px] justify-self-center md:order-none md:max-w-[560px]"
+        />
+      </div>
+    </section>
+  )
+}
+
+function Process() {
+  return (
+    <section data-field-mode="process" className="container-site py-28 sm:py-36">
+      <Reveal>
+        <Eyebrow className="mb-4">How a build moves</Eyebrow>
+      </Reveal>
+      <Reveal as="h2" delay={0.05} className="display m-0 max-w-[820px] text-[clamp(34px,4.5vw,56px)] leading-[1.03]">
+        From first call to a system that runs on its own.
+      </Reveal>
+      <ol className="m-0 mt-14 grid list-none grid-cols-1 gap-5 p-0 sm:grid-cols-2 lg:grid-cols-4">
+        {steps.map((s) => (
+          <li key={s.title} className="flex flex-col gap-2.5 rounded-2xl border border-border bg-card/80 p-6 backdrop-blur">
+            <span
+              data-field-step
+              aria-hidden="true"
+              className="mb-1.5 size-4 rounded-full border-2 border-primary shadow-[0_0_18px_rgba(76,155,255,0.6)]"
+            />
+            <h3 className="display m-0 text-[22px] tracking-[-0.02em]">{s.title}</h3>
+            <p className="m-0 text-[15px] text-muted-foreground">{s.text}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+function Services() {
+  return (
+    <section data-field-mode="services" className="container-site py-28 sm:py-36">
+      <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
         <div className="flex flex-col gap-4">
           <Reveal>
-            <Eyebrow>What we do</Eyebrow>
+            <Eyebrow>What we build</Eyebrow>
           </Reveal>
-          <Reveal as="h2" delay={0.05} className="display m-0 max-w-[720px] text-[clamp(36px,4.5vw,60px)] leading-[1.02]">
-            Four services. One stack you control.
+          <Reveal as="h2" delay={0.05} className="display m-0 text-[clamp(34px,4.5vw,56px)] leading-[1.03]">
+            Built by hand, owned by you.
           </Reveal>
         </div>
         <Reveal delay={0.1}>
@@ -169,24 +204,19 @@ function ServicesPreview() {
           </Link>
         </Reveal>
       </div>
-      <Stagger className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4">
+      <Stagger className="grid grid-cols-1 gap-5 md:grid-cols-2">
         {services.map((s) => (
           <StaggerItem key={s.id}>
             <Link
               to={`/services#${s.id}`}
-              className="group relative flex h-full min-h-[300px] flex-col gap-5 overflow-hidden rounded-2xl border border-border bg-[#0b1120] p-7 transition-[border-color,transform] duration-300 hover:-translate-y-1 hover:border-primary/50"
+              className="group flex h-full flex-col gap-3 rounded-2xl border border-border bg-card/80 p-7 backdrop-blur transition-[border-color,transform] duration-300 hover:-translate-y-1 hover:border-primary/50"
             >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -top-24 -right-24 size-56 rounded-full bg-primary/0 blur-3xl transition-colors duration-500 group-hover:bg-primary/20"
-              />
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[13px] text-primary">{s.num}</span>
-                <s.icon className="size-6 text-muted-foreground transition-colors group-hover:text-primary" />
+              <div className="flex items-center justify-between gap-4">
+                <h3 className="display m-0 text-[24px] leading-tight tracking-[-0.02em]">{s.title}</h3>
+                <s.icon className="size-6 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" />
               </div>
-              <h3 className="display m-0 text-[26px] leading-tight tracking-[-0.02em]">{s.title}</h3>
-              <p className="m-0 text-muted-foreground">{s.short}</p>
-              <ArrowRight className="mt-auto size-5 text-primary transition-transform group-hover:translate-x-1.5" />
+              <p className="m-0 text-muted-foreground">{s.intro}</p>
+              <span className="mt-auto pt-2 font-mono text-[13px] text-faint">{s.stack}</span>
             </Link>
           </StaggerItem>
         ))}
@@ -195,116 +225,32 @@ function ServicesPreview() {
   )
 }
 
-function Manifesto() {
-  const specs: [string, string, string?][] = [
-    ['Headline', 'Space Grotesk 600'],
-    ['Body', 'Inter 16 / 160%'],
-    ['Ground', '#070B14', '#070B14'],
-    ['Signal', '#4C9BFF', '#4C9BFF'],
-    ['Hosting', 'Own VPS'],
-    ['Templates', 'None'],
-  ]
+function Cta() {
   return (
-    <section className="border-y border-border bg-muted">
-      <div className="container-site flex flex-wrap items-center gap-14 py-28">
-        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
-          <Reveal>
-            <Eyebrow>How we think</Eyebrow>
-          </Reveal>
-          <Reveal delay={0.05}>
-            <p className="m-0 font-display text-[clamp(30px,4vw,52px)] leading-[1.1] font-medium tracking-[-0.025em]">
-              A good system is a hundred small decisions, made on purpose.{' '}
-              <span className="text-faint">We make them by hand, write them down, and hand you the keys.</span>
-            </p>
-          </Reveal>
-        </div>
-        <Reveal delay={0.15} className="min-w-0 flex-[1_1_340px]">
-          <div className="overflow-hidden rounded-2xl border border-input bg-card font-mono text-[13px] shadow-[0_20px_60px_-20px_rgba(0,0,0,0.6)]">
-            <div className="flex justify-between border-b border-input px-4 py-3 text-muted-foreground">
-              <span className="flex items-center gap-2">
-                <span className="size-2 animate-pulse rounded-full bg-primary" /> Inspect · this page
-              </span>
-              <span className="text-primary">Design / Code</span>
-            </div>
-            <Stagger className="grid grid-cols-2 gap-x-4 gap-y-3.5 px-4 py-5">
-              {specs.map(([k, v, swatch]) => (
-                <StaggerItem key={k} className="col-span-2 grid grid-cols-2 gap-x-4">
-                  <span className="text-faint">{k}</span>
-                  <span className="flex items-center gap-2">
-                    {swatch && (
-                      <span aria-hidden="true" className="size-3.5 rounded border border-[#3a4a6e]" style={{ background: swatch }} />
-                    )}
-                    {v}
-                  </span>
-                </StaggerItem>
-              ))}
-            </Stagger>
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  )
-}
-
-function Path() {
-  return (
-    <section className="container-site py-28">
-      <Reveal>
-        <Eyebrow className="mb-4">The path</Eyebrow>
+    <section data-field-mode="cta" className="container-site pt-28 pb-36 text-center sm:pt-36 sm:pb-48">
+      <Reveal as="h2" className="display m-0 text-[clamp(38px,6vw,68px)] leading-[1.02]">
+        Have a project in mind?
+        <br />
+        <span className="text-primary">Let's map it.</span>
       </Reveal>
-      <Reveal as="h2" delay={0.05} className="display m-0 mb-14 text-[clamp(36px,4.5vw,60px)] leading-[1.02]">
-        From idea to running system.
+      <Reveal delay={0.05}>
+        <p className="mx-auto mt-5 mb-0 max-w-[560px] text-lg text-muted-foreground">
+          A 30-minute video call to list what eats your time. You leave with the system sketched on one page.
+        </p>
       </Reveal>
-      <Stagger as="ol" className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-8 p-0">
-        {steps.map((s, i) => (
-          <StaggerItem as="li" key={s.title} className="relative flex flex-col gap-3.5 pt-6">
-            <span className="absolute top-0 left-0 h-0.5 w-full bg-input" />
-            <motion.span
-              className="absolute top-0 left-0 h-0.5 w-full origin-left bg-primary"
-              initial={{ scaleX: 0 }}
-              whileInView={{ scaleX: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.9, ease: EASE, delay: 0.2 + i * 0.15 }}
-            />
-            <span className="font-mono text-[13px] text-muted-foreground">
-              Step {String(i + 1).padStart(2, '0')} / {String(steps.length).padStart(2, '0')}
-            </span>
-            <h3 className="display m-0 text-[26px] tracking-[-0.02em]">{s.title}</h3>
-            <p className="m-0 text-muted-foreground">{s.text}</p>
-          </StaggerItem>
-        ))}
-      </Stagger>
-    </section>
-  )
-}
-
-function SelectedWork() {
-  const items = featured.map((n) => projects.find((p) => p.name === n)!)
-  return (
-    <section className="container-site pb-28">
-      <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
-        <Reveal as="h2" className="display m-0 text-[clamp(36px,4.5vw,60px)] leading-[1.02]">
-          Selected work
-        </Reveal>
-        <Reveal delay={0.1}>
-          <Link to="/portfolio" className="group inline-flex items-center gap-2 border-b border-primary pb-1 font-semibold">
-            See the portfolio <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
-          </Link>
-        </Reveal>
+      <div className="mt-12 flex justify-center">
+        <Button asChild size="lg" className="h-14 px-7 text-base" data-field-ring="">
+          <a href={BOOKING_URL}>
+            Book a 30-minute call <ArrowRight />
+          </a>
+        </Button>
       </div>
-      <Stagger className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-6">
-        {items.map((p) => (
-          <StaggerItem key={p.name}>
-            <Link to="/portfolio" className="group flex flex-col gap-4">
-              <ProjectImage p={p} ratio="aspect-[4/3]" />
-              <div className="flex justify-between gap-3">
-                <span className="font-semibold transition-colors group-hover:text-primary">{p.name}</span>
-                <span className="text-sm text-muted-foreground">{p.stack}</span>
-              </div>
-            </Link>
-          </StaggerItem>
-        ))}
-      </Stagger>
+      <p className="mt-5 mb-0 text-sm text-faint">
+        Or write to{' '}
+        <a href={`mailto:${CONTACT_EMAIL}`} className="underline-offset-4 hover:underline">
+          {CONTACT_EMAIL}
+        </a>
+      </p>
     </section>
   )
 }
