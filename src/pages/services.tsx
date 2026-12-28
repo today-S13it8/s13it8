@@ -68,7 +68,7 @@ export default function Services() {
               </Reveal>
             </div>
             <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
-              <Stagger className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
+              <Stagger className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {s.items.map((it) => (
                   <StaggerItem key={it.title} className="h-full">
                     <Card className="h-full transition-[border-color,transform] duration-300 hover:-translate-y-1 hover:border-primary/50">
