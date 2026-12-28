@@ -24,29 +24,33 @@ export default function About() {
         </Reveal>
       </PageHero>
 
-      <section className="container-site flex flex-wrap items-start gap-16 py-28">
-        <Reveal className="flex min-w-0 flex-[1_1_380px] flex-col gap-5">
-          <div className="overflow-hidden rounded-3xl border border-border shadow-[0_30px_80px_-30px_rgba(76,155,255,0.35)]">
-            <motion.img
-              src={asset('img/founder.webp')}
-              alt="Matthew Smith, founder of s13it8"
-              width={1200}
-              height={1600}
-              loading="lazy"
-              className="block aspect-[3/4] w-full object-cover"
-              whileHover={{ scale: 1.03 }}
-              transition={{ duration: 0.6, ease: EASE }}
+      <section className="container-site grid items-start gap-10 py-28 md:grid-cols-[minmax(0,260px)_minmax(0,1fr)] md:gap-16 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)]">
+        <Reveal className="flex w-full max-w-[240px] flex-col gap-4 md:sticky md:top-28 md:max-w-none">
+          <div className="relative">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-3 rounded-[32px] bg-primary/15 blur-2xl"
             />
-          </div>
-          <div className="flex justify-between gap-3">
-            <div className="flex flex-col">
-              <span className="font-display text-2xl font-semibold">Matthew Smith</span>
-              <span className="text-muted-foreground">Founder, builder</span>
+            <div className="relative overflow-hidden rounded-3xl border border-primary/40 bg-card shadow-[0_24px_60px_-28px_rgba(76,155,255,0.55)]">
+              <motion.img
+                src={asset('img/matt-smith.webp')}
+                alt="Matthew Smith, founder of s13it8"
+                width={504}
+                height={544}
+                loading="lazy"
+                className="block aspect-[504/544] w-full object-cover"
+                whileHover={{ scale: 1.03 }}
+                transition={{ duration: 0.6, ease: EASE }}
+              />
             </div>
-            <span className="font-mono text-[13px] text-muted-foreground">St. Louis, MO</span>
+          </div>
+          <div className="flex flex-col gap-0.5">
+            <span className="font-display text-xl font-semibold">Matthew Smith</span>
+            <span className="text-sm text-muted-foreground">Founder, builder</span>
+            <span className="mt-1 font-mono text-[13px] text-faint">St. Louis, MO</span>
           </div>
         </Reveal>
-        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-7">
+        <div className="flex min-w-0 flex-col gap-7">
           <Reveal>
             <Eyebrow>The story</Eyebrow>
           </Reveal>
