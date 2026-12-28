@@ -6,7 +6,8 @@ import type { BrandHub } from '@/data/site'
  * One full-screen field of nodes behind the home page. Each section marked
  * `data-field-mode` tells the nodes what to do while it fills the screen:
  *
- * - hero:     nodes spell Matthew s13it8 inside `[data-field-word]`, then decode it to Matthew SMITH
+ * - hero:     nodes build s13it8 inside `[data-field-word]`, ask "What is the problem?",
+ *             and report which answer line to show through `onLine`
  * - network:  brand hubs orbit `[data-field-orbit]`, with signals between them
  * - process:  nodes flow through each `[data-field-step]` in order
  * - services: free drift
@@ -16,14 +17,24 @@ import type { BrandHub } from '@/data/site'
  * read from the page every frame, so the field follows the layout. Under
  * reduced motion it draws still frames only.
  */
-export function NodeField({ root, hubs }: { root: RefObject<HTMLElement | null>; hubs: BrandHub[] }) {
+export function NodeField({
+  root,
+  hubs,
+  onLine,
+}: {
+  root: RefObject<HTMLElement | null>
+  hubs: BrandHub[]
+  onLine?: (line: number) => void
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const lineRef = useRef(onLine)
+  lineRef.current = onLine
 
   useEffect(() => {
     const canvas = ref.current
     const scope = root.current
     if (!canvas || !scope) return
-    return startField(canvas, scope, hubs)
+    return startField(canvas, scope, hubs, (k) => lineRef.current?.(k))
   }, [root, hubs])
 
   return createPortal(
@@ -36,21 +47,39 @@ type Mode = 'hero' | 'network' | 'process' | 'services' | 'cta'
 type Pt = { x: number; y: number }
 type Particle = {
   x: number; y: number; vx: number; vy: number
-  s: number; b: number; seed: number
+  s: number; b: number; seed: number; g: number; delay: number
   tx: number | null; ty: number; hub: number
 }
 type Packet = { from: number; to: number; u: number }
 type Shock = { x: number; y: number; r: number }
 
 const BLUES = ['#4c9bff', '#7fb6ff', '#2f6fd6', '#cfe2ff']
-const HOLD = [4200, 1100, 3800, 1100] // s13it8, scatter, SMITH, scatter
+
+/** The hero story: s13it8 builds node by node, the nodes ask the question, the answer lines follow. */
+export const HERO_LINES = ['Everything feels urgent', 'I am overwhelmed', 'Build something to help me', 's13it8 is here to help', 'Start here']
+type Stage = { s: 'brand' | 'q' | null; d: number; build?: boolean; line: number }
+const STAGES: Stage[] = [
+  { s: 'brand', d: 7200, build: true, line: -1 },
+  { s: 'brand', d: 2200, line: -1 },
+  { s: null, d: 900, line: -1 },
+  { s: 'q', d: 1500, line: -1 },
+  { s: 'q', d: 2800, line: 0 },
+  { s: 'q', d: 2800, line: 1 },
+  { s: 'q', d: 3000, line: 2 },
+  { s: 'brand', d: 3000, line: 3 },
+  { s: 'brand', d: Infinity, line: 4 }, // the story rests on the call to action
+  { s: null, d: 1300, line: -1 },
+]
+const STILL = 8 // the frame shown when motion is off
+const GLYPHS = 's13it8+×·:/01<>#*'.split('')
+const CELL = 16
 
 function rgba(hex: string, a: number) {
   const n = parseInt(hex.slice(1), 16)
   return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`
 }
 
-function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHub[]) {
+function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHub[], onLine: (line: number) => void) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return () => {}
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -59,11 +88,12 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
 
   let W = 0, H = 0
   let P: Particle[] = []
-  let words: [[number, number], [number, number], boolean][] = []
+  const shapes: Record<'brand' | 'q', [number, number][]> = { brand: [], q: [] }
+  let atlas: HTMLCanvasElement | null = null
   let wordCount = 0
   let mode: Mode = 'hero'
   let hl = -1, hubAlpha = 0, linkCount = 0
-  let phase = 0, phaseT = 0
+  let stage = 0, stageT = 0, shownLine: number | null = null
   let raf = 0, last = 0, lastStat = 0, stopped = false
   let lastScroll = window.scrollY, scrollV = 0
   const mouse = { x: -9999, y: -9999, on: false }
@@ -77,7 +107,8 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
       P.push({
         x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0,
         s: Math.random() < 0.15 ? 2.4 : 1.4 + Math.random() * 0.6,
-        b: P.length % BLUES.length, seed: Math.random(), tx: null, ty: 0, hub: 0,
+        b: P.length % BLUES.length, seed: Math.random(), g: (Math.random() * GLYPHS.length) | 0, delay: 0,
+        tx: null, ty: 0, hub: 0,
       })
     if (P.length > n + 200) P.length = n
     qa('[data-field-stat="nodes"]').forEach((el) => (el.textContent = P.length.toLocaleString()))
@@ -95,7 +126,7 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
     o.textBaseline = 'middle'
     o.fillStyle = '#fff'
     const x0 = (zone.w - o.measureText(word).width) / 2
-    const gap = Math.max(3.4, fs / 27)
+    const gap = Math.max(3.4, fs / 36)
     return groups.map((g) => {
       o.clearRect(0, 0, oc.width, oc.height)
       for (const ci of g) o.fillText(word[ci], x0 + o.measureText(word.slice(0, ci)).width, yc)
@@ -113,40 +144,53 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
     })
   }
 
-  // "Matthew" on the first line holds still; the second line decodes s13it8 into SMITH.
+  // Node targets for each shape, sorted left to right so one shape slides into the next.
   const buildWords = () => {
     const hero = q<HTMLElement>('[data-field-mode="hero"]')
     const zoneEl = q<HTMLElement>('[data-field-word]')
-    words = []
+    shapes.brand = []
+    shapes.q = []
     wordCount = 0
     if (!hero || !zoneEl) return
     const h = hero.getBoundingClientRect(), z = zoneEl.getBoundingClientRect()
-    const pad = Math.min(40, z.width * 0.04)
-    const zone = { x: z.left + pad, y: z.top - h.top, w: z.width - pad * 2, h: z.height }
+    const pad = Math.max(16, W * 0.03)
+    const zone = { x: pad, y: z.top - h.top, w: W - pad * 2, h: z.height }
     const m = document.createElement('canvas').getContext('2d')
     if (!m) return
     m.font = '700 100px "Space Grotesk", sans-serif'
-    const widest = Math.max(...['Matthew', 's13it8', 'SMITH'].map((w) => m.measureText(w).width))
-    const fs = Math.min(300, (zone.w * 0.94 * 100) / widest, zone.h * 0.44)
-    const y1 = zone.h / 2 - fs * 0.52, y2 = zone.h / 2 + fs * 0.52
-    const first = sample('Matthew', [[0, 1, 2, 3, 4, 5, 6]], zone, fs, y1)[0]
-    const A = [first, ...sample('s13it8', [[0], [1, 2], [3], [4], [5]], zone, fs, y2)]
-    const B = [first, ...sample('SMITH', [[0], [1], [2], [3], [4]], zone, fs, y2)]
-    const weights = A.map((g, i) => Math.max(g.length, B[i].length))
-    const sum = weights.reduce((a, b) => a + b, 0)
-    if (!sum) return
-    wordCount = Math.min(sum, 1800)
-    let k = 0
-    weights.forEach((w, gi) => {
-      const n = gi === weights.length - 1 ? wordCount - k : Math.round((wordCount * w) / sum)
-      const a = A[gi], b = B[gi]
-      for (let j = 0; j < n && k < wordCount; j++, k++) {
-        const pa = a[Math.floor((j * a.length) / n)] ?? a[0] ?? b[0]
-        const pb = b[Math.floor((j * b.length) / n)] ?? b[0] ?? pa
-        words[k] = [pa, pb, gi === 0]
-      }
+    const all = (w: string) => [[...w].map((_, i) => i)]
+    const fsB = Math.min(440, (zone.w * 0.82 * 100) / m.measureText('s13it8').width, zone.h * 0.81)
+    const brand = sample('s13it8', all('s13it8'), zone, fsB, zone.h / 2)[0]
+    const widest = Math.max(m.measureText('What is the').width, m.measureText('problem?').width)
+    const fsQ = Math.min(290, (zone.w * 0.82 * 100) / widest, zone.h * 0.4)
+    const question = [
+      ...sample('What is the', all('What is the'), zone, fsQ, zone.h / 2 - fsQ * 0.55)[0],
+      ...sample('problem?', all('problem?'), zone, fsQ, zone.h / 2 + fsQ * 0.55)[0],
+    ]
+    wordCount = Math.min(2400, Math.max(brand.length, question.length))
+    const fit = (pts: [number, number][]) => {
+      pts.sort((a, b) => a[0] - b[0])
+      return Array.from({ length: wordCount }, (_, i) => pts[Math.floor((i * pts.length) / wordCount)])
+    }
+    shapes.brand = brand.length ? fit(brand) : []
+    shapes.q = question.length ? fit(question) : []
+  }
+
+  // Glyph sprites drawn once, so thousands of glyphs cost one image copy each.
+  const buildAtlas = () => {
+    atlas = document.createElement('canvas')
+    atlas.width = GLYPHS.length * CELL * 2
+    atlas.height = CELL * 4
+    const a = atlas.getContext('2d')
+    if (!a) return
+    a.scale(2, 2)
+    a.font = '500 11px "JetBrains Mono", monospace'
+    a.textAlign = 'center'
+    a.textBaseline = 'middle'
+    ;['rgba(124,175,255,.5)', '#dbe9ff'].forEach((c, row) => {
+      a.fillStyle = c
+      GLYPHS.forEach((g, i) => a.fillText(g, i * CELL + CELL / 2, row * CELL + CELL / 2))
     })
-    wordCount = k
   }
 
   const resize = () => {
@@ -158,6 +202,8 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     buildWords()
     ensureParticles()
+    for (let i = 0; i < wordCount; i++) P[i].delay = ((i / wordCount) * 0.45 + P[i].seed * 0.55) * 5600
+    buildAtlas()
     if (reduce.matches) render(performance.now())
   }
 
@@ -194,8 +240,9 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
       const p = P[i]
       p.tx = null
       p.hub = 0
-      if (mode === 'hero' && i < wordCount && (phase === 0 || phase === 2 || words[i][2])) {
-        const pt = words[i][phase < 2 ? 0 : 1]
+      const st = STAGES[stage]
+      const pt = mode === 'hero' && i < wordCount && st.s ? shapes[st.s][i] : undefined
+      if (pt && (!st.build || stageT > p.delay)) {
         p.tx = pt[0]
         p.ty = pt[1] + heroTop
       } else if (hubs && spokes > 0 && i % 5 < 2) {
@@ -262,19 +309,21 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
   }
 
   const draw = (t: number, hubs: Pt[] | null, trails: boolean) => {
-    ctx.fillStyle = trails ? 'rgba(7,11,20,.3)' : '#070b14'
+    ctx.fillStyle = trails ? 'rgba(7,11,20,.42)' : '#070b14'
     ctx.fillRect(0, 0, W, H)
 
     // Links between free nodes, found through a grid.
     const L = 104, cells = new Map<string, Particle[]>(), free: Particle[] = []
-    for (const p of P)
-      if (p.tx == null && p.x > -10 && p.x < W + 10 && p.y > -10 && p.y < H + 10) {
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i]
+      if ((i >= wordCount || i % 4 === 0) && p.tx == null && p.x > -10 && p.x < W + 10 && p.y > -10 && p.y < H + 10) {
         free.push(p)
         const k = `${(p.x / L) | 0},${(p.y / L) | 0}`
         const list = cells.get(k)
         if (list) list.push(p)
         else cells.set(k, [p])
       }
+    }
     const buckets = [new Path2D(), new Path2D(), new Path2D()]
     linkCount = 0
     for (const p of free) {
@@ -373,18 +422,27 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
     }
 
     // Nodes, batched by colour.
-    const byColor = new Map<string, Path2D>(), glow = new Path2D(), core = new Path2D()
+    // A node that has found its place is a bright dot; one still travelling is a glyph.
+    const byColor = new Map<string, Path2D>(), glow = new Path2D(), core = new Path2D(), half = CELL / 2
     for (let i = 0; i < P.length; i++) {
       const p = P[i]
-      if (mode === 'hero' && i < wordCount && p.tx != null) {
+      if (mode === 'hero' && i < wordCount && p.tx != null && Math.abs(p.tx - p.x) + Math.abs(p.ty - p.y) < 6) {
         glow.rect(p.x - 3.5, p.y - 3.5, 7, 7)
         core.rect(p.x - 1.3, p.y - 1.3, 2.6, 2.6)
         continue
       }
-      const c = p.hub && hubAlpha > 0.3 ? HUBS[p.hub].color : BLUES[p.b]
-      let path = byColor.get(c)
-      if (!path) byColor.set(c, (path = new Path2D()))
-      path.rect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s)
+      if (p.hub && hubAlpha > 0.3) {
+        const c = HUBS[p.hub].color
+        let path = byColor.get(c)
+        if (!path) byColor.set(c, (path = new Path2D()))
+        path.rect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s)
+        continue
+      }
+      if (p.x < -half || p.x > W + half || p.y < -half || p.y > H + half) continue
+      const near = mouse.on && Math.abs(p.x - mouse.x) < 120 && Math.abs(p.y - mouse.y) < 120
+      if (trails && Math.random() < (near ? 0.2 : 0.004)) p.g = (Math.random() * GLYPHS.length) | 0
+      const row = near || p.tx != null ? 1 : 0
+      if (atlas) ctx.drawImage(atlas, p.g * CELL * 2, row * CELL * 2, CELL * 2, CELL * 2, p.x - half, p.y - half, CELL, CELL)
     }
     for (const [c, path] of byColor) {
       ctx.fillStyle = c
@@ -404,18 +462,20 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
     }
   }
 
-  const setPhase = (n: number) => {
-    phase = n
-    phaseT = 0
-    const row = phase >= 2 ? '1' : '0'
-    qa('[data-field-row]').forEach((r) => r.toggleAttribute('data-on', r.dataset.fieldRow === row))
-    if (phase === 1 || phase === 3)
+  const setStage = (n: number) => {
+    stage = n
+    stageT = 0
+    const st = STAGES[stage]
+    if (st.s === null)
       for (let i = 0; i < wordCount; i++) {
-        if (words[i][2]) continue
         const a = Math.random() * 6.283, f = 2 + Math.random() * 4
         P[i].vx += Math.cos(a) * f
         P[i].vy += Math.sin(a) * f
       }
+    if (st.line !== shownLine) {
+      shownLine = st.line
+      onLine(st.line)
+    }
   }
 
   const setHl = (i: number) => {
@@ -432,8 +492,8 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
     scrollV = scrollV * 0.85 + (sy - lastScroll) * 0.15
     lastScroll = sy
     if (!still && mode === 'hero') {
-      phaseT += dt * 16.7
-      if (phaseT > HOLD[phase]) setPhase((phase + 1) % 4)
+      stageT += dt * 16.7
+      if (stageT > STAGES[stage].d) setStage((stage + 1) % STAGES.length)
     }
     hubAlpha = still ? (mode === 'network' ? 1 : 0) : hubAlpha + ((mode === 'network' ? 1 : 0) - hubAlpha) * 0.06 * dt
     if (!still && mode === 'network' && Math.random() < 0.09 * dt) {
@@ -478,7 +538,7 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
       }
       if (best && best.m !== mode) {
         mode = best.m
-        if (mode === 'hero') setPhase(0)
+        if (mode === 'hero' && !reduce.matches) setStage(0)
         if (reduce.matches) render(performance.now())
       }
     },
@@ -507,8 +567,7 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
   }
   const wordEl = q<HTMLElement>('[data-field-word]')
   const onWord = () => {
-    setPhase(phase < 2 ? 2 : 0)
-    if (reduce.matches) render(performance.now())
+    if (!reduce.matches) setStage((stage + 1) % STAGES.length)
   }
   const hubEls = qa('[data-field-hub]')
   const hubOn = (e: Event) => {
@@ -526,6 +585,7 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
   }
   const onScroll = () => reduce.matches && render(performance.now())
   const onReduce = () => {
+    setStage(reduce.matches ? STILL : 0)
     if (!reduce.matches) kick()
     else render(performance.now())
   }
@@ -544,9 +604,12 @@ function startField(canvas: HTMLCanvasElement, scope: HTMLElement, HUBS: BrandHu
     el.addEventListener('blur', hubOff)
   })
 
-  const fontsReady = document.fonts?.load('700 100px "Space Grotesk"').catch(() => undefined) ?? Promise.resolve()
+  const fontsReady = document.fonts
+    ? Promise.all([document.fonts.load('700 100px "Space Grotesk"'), document.fonts.load('500 11px "JetBrains Mono"')]).catch(() => undefined)
+    : Promise.resolve()
   void fontsReady.then(() => {
     if (stopped) return
+    setStage(reduce.matches ? STILL : 0)
     resize()
     kick()
   })

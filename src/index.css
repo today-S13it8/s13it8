@@ -93,3 +93,19 @@
     scroll-behavior: auto;
   }
 }
+
+/* Home hero: answer words brighten in one by one, and the call to action rises in. */
+@keyframes word-in {
+  from {
+    color: #55627f;
+  }
+  to {
+    color: var(--foreground);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}

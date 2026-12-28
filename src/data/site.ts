@@ -49,7 +49,7 @@ export const services: Service[] = [
       { title: 'Claude + MCP', text: 'Connect Claude to ClickUp, Google Workspace, WordPress and more.' },
       { title: 'Local models', text: 'Ollama on your own server for private, no-meter tasks.' },
     ],
-    stack: 'Claude · n8n · Ollama · Telegram · MCP',
+    stack: 'Claude · n8n · Ollama · Telegram · MCP · Grokbot · Codex · Hermes · Gemini · Perplexity',
   },
   {
     id: 'infra',
@@ -98,7 +98,7 @@ export const services: Service[] = [
       { title: 'Email routing', text: 'Catch-all inboxes across every domain you own.' },
       { title: 'Dashboards', text: 'One screen for sales, tasks and site health.' },
     ],
-    stack: 'Twenty · Cal.com · Cloudflare Workers · ClickUp',
+    stack: 'Twenty · Cal.com · Cloudflare Workers · ClickUp · GitHub · Beehiiv · Postiz · Google Analytics · Facebook · Instagram · X · LinkedIn',
     muted: true,
   },
 ]

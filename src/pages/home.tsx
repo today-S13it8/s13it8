@@ -1,18 +1,19 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { NodeField } from '@/components/node-field'
+import { HERO_LINES, NodeField } from '@/components/node-field'
 import { Reveal, Stagger, StaggerItem } from '@/components/motion'
 import { Eyebrow } from '@/components/blocks'
 import { BOOKING_URL, CONTACT_EMAIL, brandHubs, services, steps } from '@/data/site'
 
 export default function Home() {
   const root = useRef<HTMLDivElement>(null)
+  const [line, setLine] = useState(-1)
   return (
     <div ref={root} className="relative">
-      <NodeField root={root} hubs={brandHubs} />
-      <Hero />
+      <NodeField root={root} hubs={brandHubs} onLine={setLine} />
+      <Hero line={line} />
       <Network />
       <Process />
       <Services />
@@ -38,13 +39,36 @@ const decode = [
   ['S', 'M', 'I', 'T', 'H'],
 ]
 
-function Hero() {
+const quickPicks = HERO_LINES.slice(0, 3)
+
+function Hero({ line }: { line: number }) {
   const time = useStLouisTime()
   return (
     <section data-field-mode="hero" className="relative -mt-[88px] flex min-h-svh flex-col pt-[88px]">
-      <h1 className="sr-only">Matthew s13it8, which spells Matthew Smith</h1>
-      <div data-field-word aria-hidden="true" className="container-site relative min-h-[44svh] flex-1 cursor-pointer md:min-h-[54svh]">
-        <span className="absolute right-5 bottom-2 font-mono text-xs text-faint sm:right-8">click the word</span>
+      <h1 className="sr-only">s13it8. What is the problem?</h1>
+      <p className="sr-only">{HERO_LINES.slice(0, 4).join('. ')}.</p>
+      <div data-field-word aria-hidden="true" className="relative min-h-[46svh] flex-1 cursor-pointer md:min-h-[62svh]" />
+
+      <div className="container-site flex flex-col items-center gap-5 pb-[clamp(28px,5vh,56px)]">
+        <p
+          aria-hidden="true"
+          className={
+            'm-0 min-h-[1.6em] w-full max-w-[640px] border-b border-[#2a3654] pb-4 text-center text-[clamp(19px,2vw,24px)] text-[#55627f] transition-opacity duration-500 ' +
+            (line < 0 ? 'opacity-0' : 'opacity-100')
+          }
+        >
+          {line >= 0 &&
+            HERO_LINES[line].split(' ').map((w, i) => (
+              <span
+                key={`${line}-${i}`}
+                className="animate-[word-in_0.4s_ease_both] motion-reduce:animate-none motion-reduce:text-foreground"
+                style={{ animationDelay: `${i * 170}ms` }}
+              >
+                {w}{' '}
+              </span>
+            ))}
+        </p>
+        {line === HERO_LINES.length - 1 && <AskBox />}
       </div>
 
       <div className="container-site grid items-end gap-8 pb-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] md:gap-16">
@@ -114,6 +138,57 @@ function Hero() {
         <span>scroll to rearrange</span>
       </div>
     </section>
+  )
+}
+
+/** The call to action: visitors name their problem in their own words and carry it to the contact page. */
+function AskBox() {
+  const [q, setQ] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  const navigate = useNavigate()
+  const ask = (e: FormEvent) => {
+    e.preventDefault()
+    navigate(q.trim() ? `/contact?q=${encodeURIComponent(q.trim())}` : '/contact')
+  }
+  return (
+    <form onSubmit={ask} className="flex w-full max-w-[680px] animate-[rise_0.7s_ease_both] flex-col items-center gap-3.5 motion-reduce:animate-none">
+      <label htmlFor="problem" className="sr-only">
+        What is the problem?
+      </label>
+      <div className="flex w-full flex-col gap-2 rounded-2xl border border-input bg-secondary/85 p-2 backdrop-blur transition-[border-color,box-shadow] focus-within:border-primary focus-within:shadow-[0_0_0_4px_rgba(76,155,255,0.15)] sm:flex-row">
+        <input
+          ref={input}
+          id="problem"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          maxLength={140}
+          autoComplete="off"
+          placeholder="Name it in a few words, like: I answer the same emails every day"
+          className="min-h-11 min-w-0 flex-1 bg-transparent px-3 text-base outline-none placeholder:text-[#7d8baa]"
+        />
+        <Button type="submit" size="lg" className="rounded-xl">
+          Map my fix <ArrowRight />
+        </Button>
+      </div>
+      <div role="group" aria-label="Or pick one" className="flex flex-wrap justify-center gap-2">
+        {quickPicks.map((label) => (
+          <button
+            key={label}
+            type="button"
+            onClick={() => {
+              setQ(label)
+              input.current?.focus()
+            }}
+            className="min-h-11 cursor-pointer rounded-full border border-input bg-secondary/60 px-4 text-sm text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground"
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="m-0 text-center text-sm text-muted-foreground">
+        Say it in your own words. We'll bring it to a 30-minute call and sketch the fix on one page.
+      </p>
+    </form>
   )
 }
 
